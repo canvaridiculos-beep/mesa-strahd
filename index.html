@@ -633,7 +633,12 @@ function viewMapas(){
 function mapaDOM(mid, modoJogador){
   const m=MAPAS[mid], f=fogDe(mid), R=rows({...m,cols:f.cols});
   const wrap=el(`<div class="mapwrap" ${modoJogador?'':`style="height:calc((100vh - 262px) * ${S.zoom/100})"`}></div>`);
-  wrap.appendChild(el(`<img src="${m.img}" alt="${esc(m.nome)}" draggable="false">`));
+  const im=el(`<img src="${m.img}" alt="${esc(m.nome)}" draggable="false">`);
+  im.onerror=()=>{ wrap.appendChild(el(`<div style="position:absolute;inset:0;z-index:5;display:flex;
+    align-items:center;justify-content:center;text-align:center;padding:14px;line-height:1.4;
+    background:#1b0f10;color:#e9a0a0;font-size:14px">Não consegui carregar a imagem deste mapa.<br>
+    Esperava encontrá-la em <b>${esc(m.img)}</b>.</div>`)); };
+  wrap.appendChild(im);
   const fog=el(`<div class="fog ${modoJogador?'':'gm'} ${S.linhas&&!modoJogador?'lines':''}"
     style="grid-template-columns:repeat(${f.cols},1fr);grid-template-rows:repeat(${R},1fr)"></div>`);
   for(let r=0;r<R;r++)for(let c=0;c<f.cols;c++){
@@ -896,10 +901,21 @@ function viewTela(){
   c.onclick=()=>{S.tela={modo:'nada',titulo:'',texto:'',mapa:null};mudou();}; r.appendChild(c);
   box.appendChild(r);
 
-  const st=el(`<div class="card"><h3>No ar agora</h3><p>${
-    S.tela.modo==='mapa' ? '▦ Mapa: <b>'+MAPAS[S.tela.mapa].nome+'</b>' :
-    S.tela.modo==='texto' ? '📜 Texto: <b>'+esc(S.tela.titulo)+'</b>' : 'Nada — só o título da campanha.'
-  }</p></div>`);
+  let linhaNoAr, aviso='';
+  if(S.tela.modo==='mapa'){
+    const mm=MAPAS[S.tela.mapa], ff=fogDe(S.tela.mapa);
+    const nrev=Object.keys(ff.rev).length, tot=ff.cols*rows({...mm,cols:ff.cols});
+    const pct=Math.round(100*nrev/tot);
+    linhaNoAr='▦ Mapa: <b>'+mm.nome+'</b> · '+pct+'% revelado';
+    if(nrev===0) aviso='<p style="color:#e3c07a;margin:8px 0 0">Nada foi revelado ainda, então os jogadores veem só preto. '
+      +'Vá em <b>Mapas</b> e arraste o mouse sobre o mapa para revelar — o que você revelar aparece na hora na tela deles.</p>';
+  } else if(S.tela.modo==='texto'){ linhaNoAr='📜 Texto: <b>'+esc(S.tela.titulo)+'</b>'; }
+  else { linhaNoAr='Nada — só o título da campanha.'; }
+  const st=el(`<div class="card"><h3>No ar agora</h3><p>${linhaNoAr}</p>${aviso}</div>`);
+  if(S.tela.modo==='mapa'){
+    const bir=el('<button class="btn sm" style="margin-top:4px">Ir para o mapa</button>');
+    bir.onclick=()=>{S.aba='mapas';S.mapa=S.tela.mapa;mudou();}; st.appendChild(bir);
+  }
   box.appendChild(st);
 
   const mp=el('<div class="card"><h3>Mandar um mapa</h3><div class="row"></div></div>');
