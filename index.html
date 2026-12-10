@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maldição de Strahd — Mesa do Mestre</title>
+<meta name="claude:search" content="Mesa virtual de RPG para mestrar a aventura Maldição de Strahd de Dungeons &amp; Dragons 5e em português. Tem navegação por capítulo e área, fichas de PdMs, mapas com névoa de guerra e tokens arrastáveis, rastreador de iniciativa, rolador de dados e trackers de campanha. Uma segunda janela serve de tela dos jogadores, para compartilhar no Discord. Visual gótico escuro, tipo um Roll20 caseiro ou painel de mestre.">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5.0.18/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/eb-garamond@5.0.17/index.css">
+<style>
+:root{
+  --bg:#0c0a0b; --bg2:#141011; --panel:#1a1516; --panel2:#221b1c;
+  --line:#3a2e2c; --line2:#52403c;
+  --ink:#e8ded0; --mute:#9d8e80; --faint:#6e6058;
+  --blood:#96151b; --blood2:#c0282f; --gold:#c9a227; --gold2:#e3cd8e;
+  --parch:#e9dcbe; --parchInk:#2a211a;
+  --ok:#5e8c53; --warn:#c98b27;
+  --sans:'EB Garamond',Georgia,'Iowan Old Style',serif;
+  --disp:'Cinzel',Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:
+    radial-gradient(1200px 700px at 50% -10%, #241a19 0%, transparent 60%),
+    var(--bg);
+  color:var(--ink); font-family:var(--sans); font-size:17px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4,.disp{font-family:var(--disp); font-weight:600; letter-spacing:.02em; margin:0}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--gold)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0e0b0c}
+::-webkit-scrollbar-thumb{background:#3a2e2c;border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:#52403c}
+
+/* ---------- shell ---------- */
+#app{display:flex;flex-direction:column;height:100%}
+.topbar{
+  display:flex;align-items:center;gap:14px;padding:10px 16px;
+  background:linear-gradient(#1d1718,#15100f);
+  border-bottom:1px solid var(--line); flex:0 0 auto; flex-wrap:wrap;
+}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:4px}
+.brand b{font-family:var(--disp);font-size:19px;letter-spacing:.06em;color:#e7d9c4}
+.brand span{font-size:13px;color:var(--faint);letter-spacing:.14em;text-transform:uppercase}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{
+  background:transparent;border:1px solid transparent;color:var(--mute);
+  padding:6px 13px;border-radius:4px;font-family:var(--disp);font-size:14px;letter-spacing:.06em;
+}
+.tab:hover{color:var(--ink);background:#241d1e}
+.tab.on{color:#f0e2cc;background:#2b2122;border-color:var(--line2);box-shadow:inset 0 0 0 1px #00000040}
+.spacer{flex:1}
+.btn{
+  background:#271f20;border:1px solid var(--line2);color:var(--ink);
+  padding:6px 12px;border-radius:4px;font-size:15px;white-space:nowrap;
+}
+.btn:hover{background:#342829;border-color:#6b534d}
+.btn.sm{padding:3px 8px;font-size:14px}
+.btn.xs{padding:1px 7px;font-size:13px}
+.btn.blood{background:var(--blood);border-color:#b8333a;color:#fff}
+.btn.blood:hover{background:var(--blood2)}
+.btn.ghost{background:transparent;border-color:var(--line)}
+.btn.on{background:#4a2a12;border-color:var(--gold)}
+input,select,textarea{
+  background:#120e0f;border:1px solid var(--line);border-radius:4px;padding:5px 8px;
+}
+input:focus,select,textarea:focus{outline:1px solid var(--line2)}
+input.sm{padding:2px 6px;width:60px}
+
+.body{display:flex;flex:1;min-height:0}
+.side{
+  width:290px;flex:0 0 290px;border-right:1px solid var(--line);
+  background:#120e0f;overflow:auto;padding:10px 0 40px;
+}
+.main{flex:1;overflow:auto;padding:22px 28px 80px;min-width:0}
+.main.wide{padding:14px 16px 40px}
+
+/* ---------- sidebar ---------- */
+.sgroup{padding:10px 14px 4px;font-family:var(--disp);font-size:12px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--faint);border-top:1px solid #20191a;margin-top:6px}
+.sgroup:first-child{border-top:none;margin-top:0}
+.sitem{
+  display:flex;gap:9px;align-items:baseline;width:100%;text-align:left;
+  background:transparent;border:0;border-left:3px solid transparent;
+  padding:6px 14px 6px 11px;color:var(--mute);font-size:16px;
+}
+.sitem:hover{background:#1c1617;color:var(--ink)}
+.sitem.on{background:#241a1b;color:#f2e4cd;border-left-color:var(--blood2)}
+.sitem .k{font-family:var(--disp);font-size:13px;color:var(--gold);min-width:30px;flex:0 0 auto}
+.sitem.vis .k::after{content:'✦';margin-left:4px;color:var(--ok);font-size:11px}
+.sitem.dest{color:#e9d6b4}
+.search{margin:10px 12px;width:calc(100% - 24px)}
+
+/* ---------- content ---------- */
+.ttl{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.ttl h1{font-size:30px;color:#f1e3cb}
+.ttl h2{font-size:23px;color:#f1e3cb}
+.kick{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-family:var(--disp)}
+.rule{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:14px 0 20px}
+.card{
+  background:linear-gradient(#1b1516,#171213);border:1px solid var(--line);
+  border-radius:6px;padding:16px 18px;margin:0 0 16px;
+}
+.card h3{font-size:16px;letter-spacing:.09em;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+.card p{margin:0 0 10px}
+.card p:last-child{margin-bottom:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.lead{font-size:18px;color:#ded2c2}
+.mutetxt{color:var(--mute)}
+.small{font-size:14px}
+
+.parch{
+  background:linear-gradient(#efe3c7,#e2d4b4);color:var(--parchInk);
+  border:1px solid #b9a67e;border-radius:3px;padding:14px 16px;margin:0 0 14px;
+  box-shadow:0 2px 14px #0007; position:relative;
+}
+.parch .lbl{font-family:var(--disp);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  color:#7a6340;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.parch .lbl button{background:#d7c69f;border:1px solid #a8926a;color:#3a2d1c;border-radius:3px;
+  padding:2px 9px;font-size:12px;letter-spacing:.06em}
+.parch .lbl button:hover{background:#c8b58b}
+
+ul.clean{margin:0;padding-left:20px}
+ul.clean li{margin:0 0 6px}
+.tag{display:inline-block;background:#2b2122;border:1px solid var(--line2);border-radius:99px;
+  padding:1px 10px;font-size:13px;color:var(--mute);margin:0 6px 6px 0}
+.tag.red{border-color:#7d2a2a;color:#e0a3a3;background:#2a1618}
+.tag.gold{border-color:#6d5a21;color:#e3cd8e;background:#262013}
+.tag.grn{border-color:#3f5e38;color:#a9cf9e;background:#18220f}
+
+.test{display:flex;gap:10px;padding:8px 0;border-top:1px dashed #302627}
+.test b{font-family:var(--disp);font-size:14px;color:#e2c98f;flex:0 0 220px;letter-spacing:.03em}
+.crea{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px dashed #302627;flex-wrap:wrap}
+.crea .nm{font-family:var(--disp);color:#eab9b9;flex:0 0 auto}
+
+/* ---------- map ---------- */
+.maptools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.mapscroll{overflow:auto;background:#080607;border:1px solid var(--line);border-radius:6px;padding:14px;
+  max-height:calc(100vh - 232px);text-align:center}
+.mapwrap{position:relative;display:inline-block;vertical-align:top;line-height:0;user-select:none;touch-action:none}
+.mapwrap img{display:block;border-radius:2px;height:100%;width:auto}
+.fog{position:absolute;inset:0;display:grid}
+.fog i{background:#060405;transition:background .12s,opacity .12s}
+.fog.gm i{background:rgba(6,4,5,.62)}
+.fog i.rv{background:transparent}
+.fog.lines i{box-shadow:inset 0 0 0 .5px #ffffff14}
+.tokens{position:absolute;inset:0;pointer-events:none}
+.tok{pointer-events:auto;
+  position:absolute;transform:translate(-50%,-50%);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--disp);font-size:12px;color:#120d0d;font-weight:700;
+  border:2px solid #0008;box-shadow:0 2px 6px #000a;cursor:grab;line-height:1;
+  text-align:center;overflow:hidden;
+}
+.tok.ghost{opacity:.45;outline:2px dashed #fff6}
+.legend{font-size:13px;color:var(--faint);margin-top:8px}
+
+/* ---------- combate ---------- */
+table.t{width:100%;border-collapse:collapse}
+table.t th{font-family:var(--disp);font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--faint);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t td{padding:6px 8px;border-bottom:1px solid #221b1c;vertical-align:middle}
+tr.turno td{background:#2a1a12}
+tr.turno td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+tr.ko td{opacity:.45}
+.hpbar{height:5px;background:#2a1f1f;border-radius:3px;overflow:hidden;margin-top:3px;width:90px}
+.hpbar i{display:block;height:100%;background:var(--blood2)}
+
+/* ---------- dados ---------- */
+.dicebar{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.dicepanel{background:#1b1516;border:1px solid var(--line2);border-radius:8px;padding:12px;width:290px;
+  box-shadow:0 10px 40px #000b}
+.dicebtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.dicebtns button{padding:7px 0;font-family:var(--disp);font-size:14px}
+.dlog{max-height:190px;overflow:auto;font-size:14px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.dlog div{padding:3px 0;border-bottom:1px dashed #251e1f;display:flex;justify-content:space-between;gap:8px}
+.dlog b{color:var(--gold);font-size:17px;font-family:var(--disp)}
+
+/* ---------- player screen ---------- */
+body.player{background:#050405}
+.pwrap{height:100%;display:flex;flex-direction:column}
+.pmain{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.pbar{flex:0 0 auto;border-top:1px solid #241c1d;background:#0c0809;padding:8px 16px;
+  display:flex;gap:18px;align-items:center;overflow-x:auto}
+.pini{display:flex;gap:8px;align-items:center}
+.pini .c{background:#1a1314;border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-size:15px;white-space:nowrap}
+.pini .c.on{background:#4a2a12;border-color:var(--gold);color:#f3e0bb}
+.pini .c.ko{opacity:.4;text-decoration:line-through}
+.ptitle{font-family:var(--disp);letter-spacing:.3em;text-transform:uppercase;color:#4a3b36;font-size:clamp(20px,4vw,42px);text-align:center}
+.pparch{max-width:820px;background:linear-gradient(#efe3c7,#e0d1ae);color:var(--parchInk);
+  border:1px solid #b9a67e;border-radius:4px;padding:34px 40px;box-shadow:0 10px 60px #000c;font-size:clamp(17px,2vw,23px);line-height:1.6}
+.pparch h2{font-size:clamp(20px,2.4vw,28px);color:#5c2b22;margin-bottom:12px;letter-spacing:.04em}
+.pmap{max-width:100%}
+.pmain .mapwrap{height:var(--ph,calc(100vh - 150px));max-width:100%}
+.pmain .mapwrap img{max-width:100%}
+.proll{font-size:15px;color:var(--mute);white-space:nowrap}
+.proll b{color:var(--gold);font-family:var(--disp);font-size:18px}
+
+.empty{color:var(--faint);font-style:italic;padding:14px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.mb{margin-bottom:10px}
+.chk{display:flex;gap:9px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed #241d1e}
+.chk input{margin-top:6px}
+.chk.done span{text-decoration:line-through;color:var(--faint)}
+.del{background:none;border:0;color:#6b4a4a;font-size:16px;padding:0 4px}
+.del:hover{color:var(--blood2)}
+textarea{width:100%;min-height:150px;resize:vertical}
+.hint{font-size:13px;color:var(--faint);margin-top:6px}
+@media(max-width:860px){
+  .side{position:fixed;z-index:30;top:0;bottom:0;left:0;transform:translateX(-100%);transition:.2s}
+  .side.open{transform:none;box-shadow:0 0 40px #000}
+  .main{padding:16px}
+  .test b{flex:0 0 140px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="dados.js"></script>
+<script>
+/* ===================== estado ===================== */
+const KEY='strahd-mesa-v1';
+const CH = (typeof BroadcastChannel!=='undefined') ? new BroadcastChannel('strahd-mesa') : null;
+const EMBUTIDO = (()=>{ try{ return window.top !== window.self; }catch(e){ return true; } })();
+const URL_MESA = EMBUTIDO ? 'https://claude.ai/artifact/4eqbFHmGeCm8wUNzDNZUuq'
+                          : location.href.split('#')[0];
+const MKEY='strahd-modo';
+function lerModo(){
+  try{ const m=sessionStorage.getItem(MKEY); if(m) return m; }catch(e){}
+  return location.hash.indexOf('jogadores')>=0 ? 'jogadores' : 'mestre';
+}
+let JOGADORES = lerModo()==='jogadores';
+let recebeuEstado=false;
+function setModo(m){
+  try{ sessionStorage.setItem(MKEY,m); }catch(e){}
+  JOGADORES = (m==='jogadores');
+  if(JOGADORES && CH){
+  try{ CH.postMessage({t:'pedido'}); }catch(e){}
+  setTimeout(()=>{ if(JOGADORES && !recebeuEstado){ semContato=true; render(); } }, 2500);
+}
+  render();
+}
+
+const vazio = () => ({
+  v:1, aba:'aventura', cap:'casa-morte', area:null, mapa:'dh1',
+  fog:{}, tokens:{}, zoom:100, linhas:true,
+  combate:{ativo:false,rodada:1,vez:0,lista:[]},
+  grupo:[], objetivos:[], loot:[], diario:[], strahd:JSON.parse(JSON.stringify(STRAHD_PADRAO)),
+  marcos:JSON.parse(JSON.stringify(MARCOS_PADRAO)), notas:'', visit:{}, dados:[],
+  tela:{modo:'nada',titulo:'',texto:'',mapa:null}
+});
+let S = vazio();
+let pincel = 'revelar', arrastando=false, tokenArrasto=null, dicesOpen=false, filtro='';
+const D = { qtd:1, mod:0, modo:'normal', label:'' };
+
+function carregar(){
+  try{ const r=localStorage.getItem(KEY); if(r){ S = Object.assign(vazio(), JSON.parse(r)); } }catch(e){}
+}
+function salvar(difundir=true){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+  if(difundir && CH){ try{ CH.postMessage({t:'estado', s:S}); }catch(e){} }
+}
+function mudou(){ salvar(); render(); }
+
+if(CH){
+  CH.onmessage = ev=>{
+    if(ev.data && ev.data.t==='estado'){ S = ev.data.s; recebeuEstado=true; semContato=false; render(); }
+    if(ev.data && ev.data.t==='pedido' && !JOGADORES){ salvar(); }
+  };
+}
+
+/* ===================== utilidades ===================== */
+const el = (h)=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstChild;};
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid = ()=>Math.random().toString(36).slice(2,9);
+const cap = id => CAPITULOS.find(c=>c.id===id);
+function todasAreas(){ const r=[]; CAPITULOS.forEach(c=>c.areas.forEach(a=>r.push({...a,cap:c.id,capTitulo:c.titulo}))); return r; }
+function acharArea(id){ return todasAreas().find(a=>a.id===id); }
+function npc(id){ return NPCS.find(n=>n.id===id); }
+function rows(m){ return Math.max(4, Math.round(m.cols * m.h / m.w)); }
+function fogDe(id){ if(!S.fog[id]) S.fog[id]={cols:MAPAS[id].cols, rev:{}}; return S.fog[id]; }
+
+function rolar(qtd,faces,mod=0,modo='normal'){
+  const d=()=>1+Math.floor(Math.random()*faces);
+  let det=[],tot=0;
+  if(faces===20 && modo!=='normal' && qtd===1){
+    const a=d(),b=d(); const v = modo==='vantagem'?Math.max(a,b):Math.min(a,b);
+    det=[a,b]; tot=v;
+    return {tot:tot+mod, det, modo, txt:`d20 (${modo}) [${a}, ${b}] → ${v}${mod?(mod>0?' + '+mod:' − '+(-mod)):''}`};
+  }
+  for(let i=0;i<qtd;i++){const r=d();det.push(r);tot+=r;}
+  return {tot:tot+mod, det, modo:'normal',
+    txt:`${qtd}d${faces}${mod?(mod>0?'+'+mod:mod):''} [${det.join(', ')}]`};
+}
+function logDado(label, r){
+  S.dados.unshift({id:uid(), label, txt:r.txt, tot:r.tot, h:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});
+  S.dados = S.dados.slice(0,40); mudou();
+}
+
+/* ===================== render raiz ===================== */
+function render(){
+  const app=document.getElementById('app');
+  app.innerHTML='';
+  app.className = JOGADORES ? '' : '';
+  document.body.classList.toggle('player', JOGADORES);
+  if(JOGADORES){ app.appendChild(telaJogadores()); return; }
+  app.appendChild(topo());
+  const body=el('<div class="body"></div>');
+  body.appendChild(sidebar());
+  const main=el('<div class="main"></div>');
+  if(S.aba==='mapas') main.className='main wide';
+  main.appendChild(conteudo());
+  body.appendChild(main);
+  app.appendChild(body);
+  app.appendChild(barraDados());
+}
+
+/* ===================== topo ===================== */
+function topo(){
+  const t=el(`<div class="topbar"></div>`);
+  t.appendChild(el(`<div class="brand"><b>Maldição de Strahd</b><span>Mesa do Mestre</span></div>`));
+  const tabs=el('<div class="tabs"></div>');
+  [['aventura','Aventura'],['mapas','Mapas'],['pdms','PdMs'],['combate','Combate'],['trackers','Trackers'],['tela','Tela dos jogadores']]
+   .forEach(([k,n])=>{
+     const b=el(`<button class="tab ${S.aba===k?'on':''}">${n}</button>`);
+     b.onclick=()=>{S.aba=k;mudou();};
+     tabs.appendChild(b);
+   });
+  t.appendChild(tabs);
+  t.appendChild(el('<div class="spacer"></div>'));
+  if(S.combate.ativo){
+    t.appendChild(el(`<span class="tag red">Combate · rodada ${S.combate.rodada}</span>`));
+  }
+  const bt=el('<button class="btn blood">Tela dos jogadores</button>');
+  bt.onclick=()=>{S.aba='tela';mudou();};
+  t.appendChild(bt);
+  return t;
+}
+function virarJogadores(){ salvar(); setModo('jogadores'); }
+
+/* ===================== sidebar ===================== */
+function sidebar(){
+  const s=el('<div class="side"></div>');
+  if(S.aba==='pdms' || S.aba==='combate' || S.aba==='trackers' || S.aba==='tela'){
+    s.appendChild(el('<div class="sgroup">Capítulos</div>'));
+    CAPITULOS.forEach(c=>{
+      const b=el(`<button class="sitem ${S.cap===c.id?'on':''}"><span class="k">§</span><span>${c.titulo}</span></button>`);
+      b.onclick=()=>{S.cap=c.id;mudou();}; s.appendChild(b);
+    });
+    return s;
+  }
+  if(S.aba==='mapas'){
+    s.appendChild(el('<div class="sgroup">Mapas</div>'));
+    CAPITULOS.forEach(c=>{
+      s.appendChild(el(`<div class="sgroup">${c.titulo}</div>`));
+      c.mapas.forEach(mid=>{
+        const m=MAPAS[mid]; const f=fogDe(mid);
+        const n=Object.keys(f.rev).length, tot=f.cols*rows({...m,cols:f.cols});
+        const pct=Math.round(100*n/tot);
+        const b=el(`<button class="sitem ${S.mapa===mid?'on':''}"><span class="k">▦</span><span>${m.nome}<br><span class="small mutetxt">${pct}% revelado</span></span></button>`);
+        b.onclick=()=>{S.mapa=mid;mudou();}; s.appendChild(b);
+      });
+    });
+    return s;
+  }
+  // aventura
+  const inp=el(`<input class="search" placeholder="Buscar área, PdM, item…" value="${esc(filtro)}">`);
+  inp.oninput=e=>{filtro=e.target.value; const v=e.target.selectionStart; render();
+    const n=document.querySelector('.search'); if(n){n.focus();n.setSelectionRange(v,v);} };
+  s.appendChild(inp);
+  CAPITULOS.forEach(c=>{
+    const bc=el(`<button class="sitem ${S.cap===c.id&&!S.area?'on':''}" style="font-family:var(--disp)"><span class="k">§</span><span>${c.titulo}</span></button>`);
+    bc.onclick=()=>{S.cap=c.id;S.area=null;mudou();};
+    s.appendChild(bc);
+    if(S.cap!==c.id) return;
+    const f=filtro.trim().toLowerCase();
+    const lista=c.areas.filter(a=>{
+      if(!f) return true;
+      return (a.id+' '+a.nome+' '+(a.res||'')+' '+(a.nota||'')+' '+(a.tesouro||'')+' '+(a.det||[]).join(' ')).toLowerCase().includes(f);
+    });
+    let grupoAtual=null;
+    lista.forEach(a=>{
+      if(a.local && a.local!==grupoAtual){ grupoAtual=a.local; s.appendChild(el(`<div class="sgroup">${a.local}</div>`)); }
+      const b=el(`<button class="sitem ${S.area===a.id?'on':''} ${S.visit[a.id]?'vis':''} ${a.destaque?'dest':''}"><span class="k">${a.id}</span><span>${a.nome}</span></button>`);
+      b.onclick=()=>{S.cap=c.id;S.area=a.id;S.visit[a.id]=true;mudou();};
+      s.appendChild(b);
+    });
+    if(c.eventos&&c.eventos.length){
+      s.appendChild(el('<div class="sgroup">Eventos especiais</div>'));
+      c.eventos.forEach(ev=>{
+        const b=el(`<button class="sitem ${S.area==='ev:'+ev.id?'on':''}"><span class="k">✦</span><span>${ev.nome}</span></button>`);
+        b.onclick=()=>{S.cap=c.id;S.area='ev:'+ev.id;mudou();};
+        s.appendChild(b);
+      });
+    }
+  });
+  return s;
+}
+
+/* ===================== conteúdo ===================== */
+function conteudo(){
+  switch(S.aba){
+    case 'mapas': return viewMapas();
+    case 'pdms': return viewPdms();
+    case 'combate': return viewCombate();
+    case 'trackers': return viewTrackers();
+    case 'tela': return viewTela();
+    default: return viewAventura();
+  }
+}
+
+function botaoEnviar(titulo, texto){
+  const b=el('<button>▸ Mandar para a tela</button>');
+  b.onclick=()=>{ S.tela={modo:'texto',titulo,texto,mapa:null}; mudou(); };
+  return b;
+}
+
+function viewAventura(){
+  const c=cap(S.cap); const box=el('<div></div>');
+  if(!S.area){
+    box.appendChild(el(`<div><div class="ttl"><h1>${c.titulo}</h1></div><div class="kick">${c.sub}</div></div>`));
+    box.appendChild(el('<div class="rule"></div>'));
+    box.appendChild(el(`<p class="lead">${c.intro}</p>`));
+    (c.blocos||[]).forEach(b=> box.appendChild(el(`<div class="card"><h3>${b.t}</h3><p>${b.c}</p></div>`)));
+    const g=el('<div class="grid2"></div>');
+    const mp=el(`<div class="card"><h3>Mapas deste capítulo</h3></div>`);
+    c.mapas.forEach(mid=>{
+      const b=el(`<button class="btn sm" style="margin:0 6px 6px 0">${MAPAS[mid].nome}</button>`);
+      b.onclick=()=>{S.aba='mapas';S.mapa=mid;mudou();}; mp.appendChild(b);
+    });
+    g.appendChild(mp);
+    const np=el(`<div class="card"><h3>PdMs deste capítulo</h3></div>`);
+    NPCS.filter(n=>n.cap===c.id).forEach(n=>{
+      const b=el(`<button class="btn sm" style="margin:0 6px 6px 0">${n.nome}</button>`);
+      b.onclick=()=>{S.aba='pdms';S.area=null;mudou();setTimeout(()=>{const t=document.getElementById('npc-'+n.id); if(t)t.scrollIntoView({behavior:'smooth'});},60);};
+      np.appendChild(b);
+    });
+    g.appendChild(np);
+    box.appendChild(g);
+    return box;
+  }
+  if(S.area.startsWith('ev:')){
+    const ev=(c.eventos||[]).find(e=>e.id===S.area.slice(3));
+    if(!ev) return el('<div class="empty">Evento não encontrado.</div>');
+    box.appendChild(el(`<div><div class="kick">${c.titulo} · evento especial</div><div class="ttl"><h1>${ev.nome}</h1></div></div>`));
+    box.appendChild(el(`<div class="row"><span class="tag gold">${ev.quando}</span><span class="tag">Livro p. ${ev.pag}</span></div>`));
+    box.appendChild(el('<div class="rule"></div>'));
+    box.appendChild(el(`<div class="card"><p>${ev.c}</p></div>`));
+    return box;
+  }
+  const a=c.areas.find(x=>x.id===S.area);
+  if(!a) return el('<div class="empty">Selecione uma área.</div>');
+
+  box.appendChild(el(`<div><div class="kick">${c.titulo}${a.local?' · '+a.local:''}</div>
+    <div class="ttl"><h1>${a.id}. ${a.nome}</h1></div></div>`));
+  const chips=el('<div class="row"></div>');
+  chips.appendChild(el(`<span class="tag">Leitura em voz alta: livro p. ${a.pag}</span>`));
+  if(a.mapa){
+    const b=el(`<button class="btn xs">▦ ${MAPAS[a.mapa].nome}</button>`);
+    b.onclick=()=>{S.aba='mapas';S.mapa=a.mapa;mudou();}; chips.appendChild(b);
+  }
+  const bv=el(`<button class="btn xs ${S.visit[a.id]?'on':''}">${S.visit[a.id]?'✦ visitada':'marcar visitada'}</button>`);
+  bv.onclick=()=>{S.visit[a.id]=!S.visit[a.id];mudou();}; chips.appendChild(bv);
+  box.appendChild(chips);
+  box.appendChild(el('<div class="rule"></div>'));
+
+  const p=el(`<div class="parch"><div class="lbl"><span>Resumo da cena</span></div><div>${a.res||''}</div></div>`);
+  p.querySelector('.lbl').appendChild(botaoEnviar(a.id+'. '+a.nome, a.res||''));
+  box.appendChild(p);
+
+  if(a.det&&a.det.length){
+    const d=el('<div class="card"><h3>Detalhes</h3><ul class="clean"></ul></div>');
+    a.det.forEach(x=>d.querySelector('ul').appendChild(el(`<li>${x}</li>`)));
+    box.appendChild(d);
+  }
+  if(a.sub&&a.sub.length){
+    const d=el('<div class="card"><h3>Subáreas</h3></div>');
+    a.sub.forEach(x=>d.appendChild(el(`<p><b style="font-family:var(--disp);color:#e2c98f">${x.id} ${x.nome}.</b> ${x.t}</p>`)));
+    box.appendChild(d);
+  }
+  if(a.testes&&a.testes.length){
+    const d=el('<div class="card"><h3>Testes</h3></div>');
+    a.testes.forEach(t=>d.appendChild(el(`<div class="test"><b>${t.t}</b><span>${t.r}</span></div>`)));
+    box.appendChild(d);
+  }
+  if(a.criaturas&&a.criaturas.length){
+    const d=el('<div class="card"><h3>Criaturas</h3></div>');
+    a.criaturas.forEach(cr=>{
+      const b=BESTIARIO[cr.k]||{nome:cr.k};
+      const row=el(`<div class="crea"><span class="nm">${cr.q>1?cr.q+'× ':''}${b.nome}</span>
+        <span class="tag red">ND ${b.nd}</span><span class="tag">${b.pv} PV · CA ${b.ca}</span>
+        <span class="small mutetxt" style="flex:1 1 220px">${cr.nota||''}<br><span style="color:var(--faint)">${b.ref||''}</span></span></div>`);
+      const add=el('<button class="btn xs">+ combate</button>');
+      add.onclick=()=>{ for(let i=0;i<cr.q;i++) addCombatente({nome:b.nome+(cr.q>1?' '+(i+1):''),pv:b.pv,pvmax:b.pv,ca:b.ca,tipo:'monstro'}); S.aba='combate'; mudou(); };
+      row.appendChild(add);
+      d.appendChild(row);
+    });
+    box.appendChild(d);
+  }
+  if(a.tesouro) box.appendChild(el(`<div class="card"><h3>Tesouro</h3><p>${a.tesouro}</p></div>`));
+  if(a.segredo) box.appendChild(el(`<div class="card" style="border-color:#5a4520"><h3 style="color:#e0c070">Segredo / porta oculta</h3><p>${a.segredo}</p></div>`));
+  if(a.gatilho) box.appendChild(el(`<div class="card" style="border-color:#5a3020"><h3 style="color:#e09a70">Gatilho</h3><p>${a.gatilho}</p></div>`));
+  if(a.nota) box.appendChild(el(`<div class="card"><h3>Conduzindo</h3><p>${a.nota}</p></div>`));
+  if(a.npcs&&a.npcs.length){
+    const d=el('<div class="card"><h3>Quem está aqui</h3><div class="row"></div></div>');
+    a.npcs.forEach(id=>{ const n=npc(id); if(!n)return;
+      const b=el(`<button class="btn sm">${n.nome}</button>`);
+      b.onclick=()=>{S.aba='pdms';mudou();setTimeout(()=>{const t=document.getElementById('npc-'+id); if(t)t.scrollIntoView({behavior:'smooth'});},60);};
+      d.querySelector('.row').appendChild(b);
+    });
+    box.appendChild(d);
+  }
+  return box;
+}
+
+/* ===================== PdMs ===================== */
+function viewPdms(){
+  const box=el('<div></div>');
+  box.appendChild(el(`<div><div class="ttl"><h1>Personagens do Mestre</h1></div>
+    <div class="kick">${cap(S.cap).titulo}</div><div class="rule"></div></div>`));
+  const lista=NPCS.filter(n=>n.cap===S.cap);
+  if(!lista.length) box.appendChild(el('<div class="empty">Nenhum PdM cadastrado neste capítulo ainda.</div>'));
+  lista.forEach(n=>{
+    const b=BESTIARIO[n.bloco]||{};
+    const c=el(`<div class="card" id="npc-${n.id}">
+      <div class="ttl"><h2>${n.nome}</h2><span class="tag gold">${n.tag}</span></div>
+      <div class="row" style="margin:6px 0 10px">
+        <span class="tag red">${b.nome||''}</span>
+        ${b.pv?`<span class="tag">${b.pv} PV · CA ${b.ca} · ND ${b.nd}</span>`:''}
+        <span class="tag">${b.ref||''}</span>
+      </div>
+      <p>${n.resumo}</p>
+      <p><b style="color:#e2c98f;font-family:var(--disp)">O que quer:</b> ${n.quer}</p>
+    </div>`);
+    if(n.sabe&&n.sabe.length){
+      const u=el('<div><p style="margin-bottom:4px"><b style="color:#e2c98f;font-family:var(--disp)">O que sabe:</b></p><ul class="clean"></ul></div>');
+      n.sabe.forEach(s=>u.querySelector('ul').appendChild(el(`<li>${s}</li>`)));
+      c.appendChild(u);
+    }
+    if(n.dica) c.appendChild(el(`<p style="margin-top:10px"><b style="color:#e2c98f;font-family:var(--disp)">Na mesa:</b> ${n.dica}</p>`));
+    const row=el('<div class="row" style="margin-top:12px"></div>');
+    if(b.pv){
+      const add=el('<button class="btn sm">+ combate</button>');
+      add.onclick=()=>{addCombatente({nome:n.nome,pv:b.pv,pvmax:b.pv,ca:b.ca,tipo:'npc'});S.aba='combate';mudou();};
+      row.appendChild(add);
+    }
+    const tk=el('<button class="btn sm">+ token no mapa</button>');
+    tk.onclick=()=>{addToken(S.mapa,{nome:n.nome.split(' ')[0],cor:'#c9a227'});S.aba='mapas';mudou();};
+    row.appendChild(tk);
+    c.appendChild(row);
+    box.appendChild(c);
+  });
+  return box;
+}
+
+/* ===================== MAPAS ===================== */
+function addToken(mid,o={}){
+  if(!S.tokens[mid]) S.tokens[mid]=[];
+  S.tokens[mid].push(Object.assign({id:uid(),nome:'PJ',cor:'#b8c7d9',x:50,y:50,tam:1,oculto:false},o));
+}
+function viewMapas(){
+  const mid=S.mapa, m=MAPAS[mid]; const f=fogDe(mid);
+  const box=el('<div></div>');
+  box.appendChild(el(`<div class="ttl"><h1>${m.nome}</h1><span class="tag">${m.escala}</span><span class="tag">livro p. ${m.pag}</span></div>`));
+
+  const tools=el('<div class="maptools"></div>');
+  ['revelar','ocultar'].forEach(k=>{
+    const b=el(`<button class="btn sm ${pincel===k?'on':''}">${k==='revelar'?'🔦 Revelar':'🌑 Ocultar'}</button>`);
+    b.onclick=()=>{pincel=k;render();}; tools.appendChild(b);
+  });
+  const ba=el('<button class="btn sm ghost">Revelar tudo</button>');
+  ba.onclick=()=>{const R=rows({...m,cols:f.cols});for(let r=0;r<R;r++)for(let c=0;c<f.cols;c++)f.rev[r+','+c]=1;mudou();};
+  const bn=el('<button class="btn sm ghost">Cobrir tudo</button>');
+  bn.onclick=()=>{f.rev={};mudou();};
+  tools.appendChild(ba);tools.appendChild(bn);
+
+  const bl=el(`<button class="btn sm ${S.linhas?'on':''}">Grade</button>`);
+  bl.onclick=()=>{S.linhas=!S.linhas;mudou();}; tools.appendChild(bl);
+
+  tools.appendChild(el('<span class="small mutetxt" style="margin-left:8px">Célula</span>'));
+  const sc=el(`<input class="sm" type="number" min="6" max="60" value="${f.cols}">`);
+  sc.onchange=e=>{f.cols=Math.max(6,Math.min(60,+e.target.value||16));f.rev={};mudou();};
+  tools.appendChild(sc);
+
+  tools.appendChild(el('<span class="small mutetxt" style="margin-left:8px">Zoom</span>'));
+  const sz=el(`<input type="range" min="50" max="400" step="10" value="${S.zoom}" style="width:130px">`);
+  sz.oninput=e=>{S.zoom=+e.target.value; const w=document.querySelector('.mapwrap');
+    if(w)w.style.height=`calc((100vh - 262px) * ${S.zoom/100})`; };
+  sz.onchange=()=>salvar();
+  tools.appendChild(sz);
+
+  const bt=el('<button class="btn sm">+ Token</button>');
+  bt.onclick=()=>{addToken(mid,{nome:'PJ'});mudou();}; tools.appendChild(bt);
+
+  const bs=el('<button class="btn blood sm">▸ Mostrar aos jogadores</button>');
+  bs.onclick=()=>{S.tela={modo:'mapa',mapa:mid,titulo:'',texto:''};mudou();}; tools.appendChild(bs);
+  box.appendChild(tools);
+
+  const scroll=el('<div class="mapscroll"></div>');
+  scroll.appendChild(mapaDOM(mid,false));
+  box.appendChild(scroll);
+  box.appendChild(el(`<div class="legend">Clique e arraste sobre o mapa para ${pincel}. Arraste os tokens para movê-los; clique num token para renomear, trocar a cor ou remover.</div>`));
+
+  const tl=S.tokens[mid]||[];
+  if(tl.length){
+    const d=el('<div class="card" style="margin-top:16px"><h3>Tokens neste mapa</h3></div>');
+    tl.forEach(t=>{
+      const r=el(`<div class="row" style="padding:4px 0;border-bottom:1px dashed #241d1e"></div>`);
+      const sw=el(`<input type="color" value="${t.cor}" style="width:34px;height:26px;padding:0">`);
+      sw.oninput=e=>{t.cor=e.target.value;mudou();};
+      const nm=el(`<input value="${esc(t.nome)}" style="width:150px">`);
+      nm.onchange=e=>{t.nome=e.target.value;mudou();};
+      const tam=el(`<select><option value="1">Médio</option><option value="2">Grande</option><option value="0.7">Pequeno</option></select>`);
+      tam.value=String(t.tam); tam.onchange=e=>{t.tam=+e.target.value;mudou();};
+      const oc=el(`<button class="btn xs ${t.oculto?'on':''}">${t.oculto?'oculto':'visível'}</button>`);
+      oc.onclick=()=>{t.oculto=!t.oculto;mudou();};
+      const dl=el('<button class="del">✕</button>');
+      dl.onclick=()=>{S.tokens[mid]=tl.filter(x=>x.id!==t.id);mudou();};
+      [sw,nm,tam,oc,dl].forEach(x=>r.appendChild(x));
+      d.appendChild(r);
+    });
+    box.appendChild(d);
+  }
+  return box;
+}
+
+function mapaDOM(mid, modoJogador){
+  const m=MAPAS[mid], f=fogDe(mid), R=rows({...m,cols:f.cols});
+  const wrap=el(`<div class="mapwrap" ${modoJogador?'':`style="height:calc((100vh - 262px) * ${S.zoom/100})"`}></div>`);
+  wrap.appendChild(el(`<img src="${m.img}" alt="${esc(m.nome)}" draggable="false">`));
+  const fog=el(`<div class="fog ${modoJogador?'':'gm'} ${S.linhas&&!modoJogador?'lines':''}"
+    style="grid-template-columns:repeat(${f.cols},1fr);grid-template-rows:repeat(${R},1fr)"></div>`);
+  for(let r=0;r<R;r++)for(let c=0;c<f.cols;c++){
+    const i=document.createElement('i');
+    if(f.rev[r+','+c]) i.className='rv';
+    if(!modoJogador){ i.dataset.k=r+','+c; }
+    fog.appendChild(i);
+  }
+  if(!modoJogador){
+    const pintar=(t)=>{ if(!t.dataset||!t.dataset.k) return;
+      if(pincel==='revelar'){ f.rev[t.dataset.k]=1; t.className='rv'; }
+      else { delete f.rev[t.dataset.k]; t.className=''; } };
+    fog.addEventListener('pointerdown',e=>{ if(tokenArrasto)return; arrastando=true; pintar(e.target); e.preventDefault(); });
+    fog.addEventListener('pointerover',e=>{ if(arrastando) pintar(e.target); });
+  }
+  wrap.appendChild(fog);
+
+  const tl=(S.tokens[mid]||[]);
+  const tdiv=el('<div class="tokens"></div>');
+  tl.forEach(t=>{
+    const cel=Math.floor(t.y/100*R)+','+Math.floor(t.x/100*f.cols);
+    const visivelAosJogadores = !t.oculto && !!f.rev[cel];
+    if(modoJogador && !visivelAosJogadores) return;
+    const size=`calc(${100/f.cols}% * ${t.tam})`;
+    const e1=el(`<div class="tok ${(!modoJogador&&!visivelAosJogadores)?'ghost':''}"
+      style="left:${t.x}%;top:${t.y}%;width:${size};aspect-ratio:1;background:${t.cor}">${esc(t.nome).slice(0,6)}</div>`);
+    if(!modoJogador){
+      e1.addEventListener('pointerdown',ev=>{
+        ev.stopPropagation(); tokenArrasto=t; e1.setPointerCapture(ev.pointerId); e1.style.cursor='grabbing';
+      });
+      e1.addEventListener('pointermove',ev=>{
+        if(tokenArrasto!==t) return;
+        const b=wrap.getBoundingClientRect();
+        t.x=Math.max(0,Math.min(100,(ev.clientX-b.left)/b.width*100));
+        t.y=Math.max(0,Math.min(100,(ev.clientY-b.top)/b.height*100));
+        e1.style.left=t.x+'%'; e1.style.top=t.y+'%';
+      });
+      e1.addEventListener('pointerup',()=>{ if(tokenArrasto===t){tokenArrasto=null;e1.style.cursor='grab';salvar();} });
+    }
+    tdiv.appendChild(e1);
+  });
+  wrap.appendChild(tdiv);
+  return wrap;
+}
+
+/* ===================== COMBATE ===================== */
+function addCombatente(o){
+  S.combate.lista.push(Object.assign({id:uid(),nome:'',ini:0,pv:10,pvmax:10,ca:10,cond:'',tipo:'monstro'},o));
+  S.combate.lista.sort((a,b)=>b.ini-a.ini);
+}
+function viewCombate(){
+  const K=S.combate; const box=el('<div></div>');
+  box.appendChild(el(`<div><div class="ttl"><h1>Combate</h1>${K.ativo?`<span class="tag gold">Rodada ${K.rodada}</span>`:''}</div><div class="rule"></div></div>`));
+
+  const bar=el('<div class="row mb"></div>');
+  const b1=el(`<button class="btn blood">${K.ativo?'Encerrar combate':'Iniciar combate'}</button>`);
+  b1.onclick=()=>{K.ativo=!K.ativo;K.rodada=1;K.vez=0;mudou();};
+  bar.appendChild(b1);
+  if(K.ativo){
+    const bn=el('<button class="btn">Próximo turno ▸</button>');
+    bn.onclick=()=>{K.vez++; if(K.vez>=K.lista.length){K.vez=0;K.rodada++;} mudou();};
+    bar.appendChild(bn);
+  }
+  const br=el('<button class="btn ghost sm">Rolar iniciativa dos monstros</button>');
+  br.onclick=()=>{K.lista.forEach(c=>{if(c.tipo==='monstro')c.ini=rolar(1,20).tot;});K.lista.sort((a,b)=>b.ini-a.ini);mudou();};
+  bar.appendChild(br);
+  const bg=el('<button class="btn ghost sm">+ Grupo</button>');
+  bg.onclick=()=>{S.grupo.forEach(p=>addCombatente({nome:p.nome,pv:p.pv,pvmax:p.pv,ca:p.ca,tipo:'pj'}));mudou();};
+  bar.appendChild(bg);
+  const bl=el('<button class="btn ghost sm">Limpar</button>');
+  bl.onclick=()=>{K.lista=[];K.vez=0;mudou();};
+  bar.appendChild(bl);
+  box.appendChild(bar);
+
+  const add=el(`<div class="card"><h3>Adicionar manualmente</h3><div class="row">
+    <input id="cn" placeholder="Nome" style="width:190px">
+    <input id="ci" class="sm" type="number" placeholder="Ini">
+    <input id="cp" class="sm" type="number" placeholder="PV">
+    <input id="cc" class="sm" type="number" placeholder="CA">
+    </div></div>`);
+  const ba=el('<button class="btn sm" style="margin-top:8px">Adicionar</button>');
+  ba.onclick=()=>{
+    const n=add.querySelector('#cn').value.trim(); if(!n)return;
+    const pv=+add.querySelector('#cp').value||10;
+    addCombatente({nome:n,ini:+add.querySelector('#ci').value||0,pv,pvmax:pv,ca:+add.querySelector('#cc').value||10});
+    mudou();
+  };
+  add.appendChild(ba); box.appendChild(add);
+
+  if(!K.lista.length){ box.appendChild(el('<div class="empty">Ninguém na ordem de iniciativa ainda.</div>')); return box; }
+  const tb=el(`<table class="t"><thead><tr><th style="width:50px">Ini</th><th>Nome</th><th style="width:150px">PV</th>
+    <th style="width:60px">CA</th><th>Condições</th><th style="width:30px"></th></tr></thead><tbody></tbody></table>`);
+  K.lista.forEach((c,i)=>{
+    const tr=el(`<tr class="${K.ativo&&i===K.vez?'turno':''} ${c.pv<=0?'ko':''}"></tr>`);
+    const ti=el('<td></td>'); const ii=el(`<input class="sm" type="number" value="${c.ini}">`);
+    ii.onchange=e=>{c.ini=+e.target.value;K.lista.sort((a,b)=>b.ini-a.ini);mudou();}; ti.appendChild(ii); tr.appendChild(ti);
+    const tn=el(`<td><b style="font-family:var(--disp)">${esc(c.nome)}</b> <span class="tag ${c.tipo==='pj'?'grn':c.tipo==='npc'?'gold':'red'}" style="font-size:11px">${c.tipo}</span></td>`);
+    tr.appendChild(tn);
+    const tp=el('<td></td>');
+    const r=el('<div class="row" style="gap:4px"></div>');
+    const dmg=el('<input class="sm" type="number" style="width:48px" placeholder="−">');
+    const bd=el('<button class="btn xs">dano</button>');
+    bd.onclick=()=>{c.pv=Math.max(0,c.pv-(+dmg.value||0));dmg.value='';mudou();};
+    const bh=el('<button class="btn xs">cura</button>');
+    bh.onclick=()=>{c.pv=Math.min(c.pvmax,c.pv+(+dmg.value||0));dmg.value='';mudou();};
+    r.appendChild(el(`<span style="min-width:52px">${c.pv}/${c.pvmax}</span>`));
+    r.appendChild(dmg);r.appendChild(bd);r.appendChild(bh);
+    tp.appendChild(r);
+    tp.appendChild(el(`<div class="hpbar"><i style="width:${Math.max(0,100*c.pv/c.pvmax)}%"></i></div>`));
+    tr.appendChild(tp);
+    tr.appendChild(el(`<td>${c.ca}</td>`));
+    const tc=el('<td></td>'); const ic=el(`<input value="${esc(c.cond)}" placeholder="caído, agarrado…" style="width:100%">`);
+    ic.onchange=e=>{c.cond=e.target.value;mudou();}; tc.appendChild(ic); tr.appendChild(tc);
+    const td=el('<td></td>'); const bx=el('<button class="del">✕</button>');
+    bx.onclick=()=>{K.lista=K.lista.filter(x=>x.id!==c.id);mudou();}; td.appendChild(bx); tr.appendChild(td);
+    tb.querySelector('tbody').appendChild(tr);
+  });
+  box.appendChild(tb);
+  return box;
+}
+
+/* ===================== TRACKERS ===================== */
+function listaEditavel(titulo, arr, placeholder, comCheck=true){
+  const d=el(`<div class="card"><h3>${titulo}</h3></div>`);
+  if(!arr.length) d.appendChild(el('<div class="empty">Vazio.</div>'));
+  arr.forEach((it,i)=>{
+    const r=el(`<div class="chk ${it.f?'done':''}"></div>`);
+    if(comCheck){
+      const cb=el(`<input type="checkbox" ${it.f?'checked':''}>`);
+      cb.onchange=()=>{it.f=!it.f;mudou();}; r.appendChild(cb);
+    }
+    r.appendChild(el(`<span style="flex:1">${esc(it.t)}</span>`));
+    const x=el('<button class="del">✕</button>');
+    x.onclick=()=>{arr.splice(i,1);mudou();}; r.appendChild(x);
+    d.appendChild(r);
+  });
+  const row=el('<div class="row" style="margin-top:10px"></div>');
+  const inp=el(`<input placeholder="${placeholder}" style="flex:1;min-width:160px">`);
+  const b=el('<button class="btn sm">+</button>');
+  const addf=()=>{ const v=inp.value.trim(); if(!v)return; arr.push({t:v,f:false}); inp.value=''; mudou(); };
+  b.onclick=addf; inp.onkeydown=e=>{if(e.key==='Enter')addf();};
+  row.appendChild(inp);row.appendChild(b); d.appendChild(row);
+  return d;
+}
+function viewTrackers(){
+  const box=el('<div></div>');
+  box.appendChild(el('<div><div class="ttl"><h1>Trackers da campanha</h1></div><div class="rule"></div></div>'));
+
+  const g=el('<div class="grid2"></div>');
+  g.appendChild(listaEditavel('Marcos de nível e objetivos', S.marcos, 'Novo marco…'));
+  g.appendChild(listaEditavel('O que Strahd já sabe', S.strahd, 'Nova informação…'));
+  g.appendChild(listaEditavel('Objetivos do grupo', S.objetivos, 'Novo objetivo…'));
+  g.appendChild(listaEditavel('Loot e itens encontrados', S.loot, 'Item, valor…'));
+  box.appendChild(g);
+
+  // grupo
+  const gp=el('<div class="card"><h3>O grupo</h3></div>');
+  S.grupo.forEach((p,i)=>{
+    const r=el('<div class="row" style="padding:4px 0;border-bottom:1px dashed #241d1e"></div>');
+    const f=(k,w,ph,num)=>{const e2=el(`<input ${num?'type="number"':''} value="${esc(p[k])}" placeholder="${ph}" style="width:${w}">`);
+      e2.onchange=ev=>{p[k]=num?+ev.target.value:ev.target.value;mudou();};return e2;};
+    r.appendChild(f('nome','150px','Personagem'));
+    r.appendChild(f('jogador','130px','Jogador'));
+    r.appendChild(el('<span class="small mutetxt">PV</span>')); r.appendChild(f('pv','60px','',true));
+    r.appendChild(el('<span class="small mutetxt">CA</span>')); r.appendChild(f('ca','55px','',true));
+    r.appendChild(el('<span class="small mutetxt">Perc. passiva</span>')); r.appendChild(f('pp','55px','',true));
+    const x=el('<button class="del">✕</button>'); x.onclick=()=>{S.grupo.splice(i,1);mudou();}; r.appendChild(x);
+    gp.appendChild(r);
+  });
+  const bg=el('<button class="btn sm" style="margin-top:10px">+ personagem</button>');
+  bg.onclick=()=>{S.grupo.push({nome:'',jogador:'',pv:10,ca:12,pp:10});mudou();};
+  gp.appendChild(bg); box.appendChild(gp);
+
+  // diário
+  const dj=el('<div class="card"><h3>Diário de sessão</h3></div>');
+  S.diario.forEach((d,i)=>{
+    const r=el(`<div class="chk"><span style="flex:1"><span class="tag" style="font-size:11px">${esc(d.h)}</span> ${esc(d.t)}</span></div>`);
+    const x=el('<button class="del">✕</button>'); x.onclick=()=>{S.diario.splice(i,1);mudou();}; r.appendChild(x);
+    dj.appendChild(r);
+  });
+  if(!S.diario.length) dj.appendChild(el('<div class="empty">Nada registrado ainda.</div>'));
+  const dr=el('<div class="row" style="margin-top:10px"></div>');
+  const di=el('<input placeholder="O que aconteceu…" style="flex:1;min-width:200px">');
+  const db=el('<button class="btn sm">Registrar</button>');
+  const addD=()=>{const v=di.value.trim(); if(!v)return;
+    S.diario.unshift({h:new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),t:v}); di.value=''; mudou();};
+  db.onclick=addD; di.onkeydown=e=>{if(e.key==='Enter')addD();};
+  dr.appendChild(di);dr.appendChild(db); dj.appendChild(dr);
+  box.appendChild(dj);
+
+  // notas
+  const nt=el('<div class="card"><h3>Notas livres</h3></div>');
+  const ta=el(`<textarea placeholder="Anotações, improvisos, nomes de PdMs inventados…">${esc(S.notas)}</textarea>`);
+  ta.onchange=e=>{S.notas=e.target.value;salvar();}; nt.appendChild(ta); box.appendChild(nt);
+
+  // backup
+  const bk=el('<div class="card"><h3>Salvar e restaurar</h3><p class="small mutetxt">O progresso fica guardado neste navegador. De vez em quando, copie o backup e cole num arquivo de texto — se trocar de máquina ou limpar o navegador, é por aí que você recupera.</p></div>');
+  const rb=el('<div class="row"></div>');
+  const ex=el('<button class="btn sm">Copiar backup</button>');
+  ex.onclick=async()=>{
+    const txt=JSON.stringify(S);
+    try{ await navigator.clipboard.writeText(txt); ex.textContent='Copiado ✓'; setTimeout(()=>{ex.textContent='Copiar backup';},1800); }
+    catch(e){ const ta=el('<textarea style="margin-top:10px" readonly></textarea>'); ta.value=txt; bk.appendChild(ta); ta.select(); }
+  };
+  const imp=el('<input type="file" accept="application/json" style="max-width:260px">');
+  imp.onchange=e=>{const f=e.target.files[0]; if(!f)return;
+    const rd=new FileReader(); rd.onload=()=>{ try{ S=Object.assign(vazio(),JSON.parse(rd.result)); mudou(); }
+      catch(err){ bk.appendChild(el('<p class="small" style="color:#e08a8a">Arquivo inválido.</p>')); } };
+    rd.readAsText(f);};
+  const rs=el('<button class="btn sm ghost">Zerar tudo</button>');
+  let armado=false;
+  rs.onclick=()=>{ if(!armado){ armado=true; rs.textContent='Tem certeza? Clique de novo'; rs.classList.add('blood');
+      setTimeout(()=>{armado=false;rs.textContent='Zerar tudo';rs.classList.remove('blood');},4000); }
+    else { S=vazio(); mudou(); } };
+  rb.appendChild(ex);rb.appendChild(imp);rb.appendChild(rs); bk.appendChild(rb);
+  const pa=el('<details style="margin-top:12px"><summary class="small mutetxt" style="cursor:pointer">Restaurar colando um backup</summary></details>');
+  const pta=el('<textarea placeholder="Cole aqui o backup copiado" style="min-height:90px;margin-top:8px"></textarea>');
+  const pb=el('<button class="btn sm" style="margin-top:6px">Restaurar</button>');
+  pb.onclick=()=>{ try{ S=Object.assign(vazio(),JSON.parse(pta.value)); mudou(); }
+    catch(e){ pa.appendChild(el('<p class="small" style="color:#e08a8a">Backup inválido.</p>')); } };
+  pa.appendChild(pta); pa.appendChild(pb); bk.appendChild(pa);
+  box.appendChild(bk);
+  return box;
+}
+
+/* ===================== TELA DOS JOGADORES ===================== */
+function viewTela(){
+  const box=el('<div></div>');
+  box.appendChild(el('<div><div class="ttl"><h1>Tela dos jogadores</h1></div><div class="rule"></div></div>'));
+  box.appendChild(el(`<div class="card"><h3>Como montar no Discord</h3>\n    <p class="small mutetxt" id="dicaModo"></p>
+    <ol class="clean" style="padding-left:22px">
+      <li>Copie o link da mesa no botão abaixo e abra-o numa <b>aba nova</b> do navegador.</li>
+      <li>Arraste essa aba para fora, para ela virar uma <b>janela separada</b>.</li>
+      <li>Nessa janela nova, abra esta mesma seção e clique em <b>"Virar esta janela na tela dos jogadores"</b>.</li>
+      <li>No Discord, compartilhe <b>só essa janela</b>.</li>
+    </ol>
+    <p class="small mutetxt">As duas conversam sozinhas: o que você fizer aqui aparece lá na hora. Para desfazer, é só clicar em "Voltar ao modo mestre" no canto da tela dos jogadores.</p></div>`));
+  const r=el('<div class="row mb"></div>');
+  const bcopy=el('<button class="btn">Copiar link da mesa</button>');
+  bcopy.onclick=async()=>{ const u=URL_MESA;
+    try{ await navigator.clipboard.writeText(u); bcopy.textContent='Link copiado ✓'; setTimeout(()=>bcopy.textContent='Copiar link da mesa',1800); }
+    catch(e){ const t=el('<input style="width:100%;margin-top:8px" readonly>'); t.value=u; box.insertBefore(t,r.nextSibling); t.select(); } };
+  r.appendChild(bcopy);
+  const bvira=el('<button class="btn blood">Virar esta janela na tela dos jogadores</button>');
+  bvira.onclick=virarJogadores;
+  box.appendChild(el(`<p class="small mutetxt" style="margin:-4px 0 12px">Endereço da mesa: <span style="color:var(--gold);word-break:break-all">${URL_MESA}</span></p>`));
+  const dica=box.querySelector('#dicaModo');
+  if(dica) dica.innerHTML = EMBUTIDO
+    ? 'Aqui dentro do Claude o navegador não deixa abrir janela sozinho, então siga os passos abaixo.'
+    : 'Aqui você pode usar direto o botão <b>Abrir em outra janela</b>, logo abaixo.';
+  if(!EMBUTIDO){
+    const bjan=el('<button class="btn blood">Abrir em outra janela</button>');
+    bjan.onclick=()=>{ salvar();
+      const w=window.open(URL_MESA+'#jogadores','strahd-jogadores','width=1280,height=820');
+      if(!w) bjan.textContent='O navegador bloqueou — libere o pop-up'; };
+    r.appendChild(bjan);
+  }
+  r.appendChild(bvira);
+  const c=el('<button class="btn ghost">Limpar tela</button>');
+  c.onclick=()=>{S.tela={modo:'nada',titulo:'',texto:'',mapa:null};mudou();}; r.appendChild(c);
+  box.appendChild(r);
+
+  const st=el(`<div class="card"><h3>No ar agora</h3><p>${
+    S.tela.modo==='mapa' ? '▦ Mapa: <b>'+MAPAS[S.tela.mapa].nome+'</b>' :
+    S.tela.modo==='texto' ? '📜 Texto: <b>'+esc(S.tela.titulo)+'</b>' : 'Nada — só o título da campanha.'
+  }</p></div>`);
+  box.appendChild(st);
+
+  const mp=el('<div class="card"><h3>Mandar um mapa</h3><div class="row"></div></div>');
+  Object.keys(MAPAS).forEach(mid=>{
+    const b2=el(`<button class="btn sm ${S.tela.mapa===mid&&S.tela.modo==='mapa'?'on':''}">${MAPAS[mid].nome}</button>`);
+    b2.onclick=()=>{S.tela={modo:'mapa',mapa:mid,titulo:'',texto:''};mudou();};
+    mp.querySelector('.row').appendChild(b2);
+  });
+  box.appendChild(mp);
+
+  const tx=el('<div class="card"><h3>Mandar um texto</h3></div>');
+  const ti=el('<input placeholder="Título (opcional)" style="width:100%;margin-bottom:8px">');
+  const tt=el('<textarea placeholder="Cole aqui o texto de leitura em voz alta, uma carta, um bilhete…"></textarea>');
+  const tb=el('<button class="btn blood sm" style="margin-top:8px">▸ Mostrar</button>');
+  tb.onclick=()=>{ if(!tt.value.trim())return; S.tela={modo:'texto',titulo:ti.value,texto:tt.value,mapa:null}; mudou(); };
+  tx.appendChild(ti);tx.appendChild(tt);tx.appendChild(tb);
+  box.appendChild(tx);
+
+  const pv=el('<div class="card"><h3>Prévia — o que os jogadores estão vendo</h3></div>');
+  const cx=el('<div style="position:relative;height:300px;overflow:hidden;border:1px solid var(--line);border-radius:4px;background:#050405"></div>');
+  const inner=el('<div style="position:absolute;top:0;left:0;width:1400px;height:800px;transform:scale(.375);transform-origin:top left;--ph:620px"></div>');
+  inner.appendChild(telaJogadores(true));
+  cx.appendChild(inner); pv.appendChild(cx); box.appendChild(pv);
+  return box;
+}
+
+let semContato=false;
+function telaJogadores(previa){
+  const w=el('<div class="pwrap"></div>');
+  if(JOGADORES && !previa && semContato){
+    w.appendChild(el(`<div style="position:fixed;top:0;left:0;right:0;z-index:60;background:#5a1414;color:#ffdede;
+      padding:8px 14px;font-size:14px;text-align:center">Esta janela não está conseguindo falar com a mesa do mestre.
+      Ela precisa estar aberta no mesmo navegador e no mesmo endereço.</div>`));
+  }
+  if(JOGADORES && !previa){
+    const volta=el('<button class="btn xs ghost" style="position:fixed;top:10px;right:12px;z-index:50;opacity:.25">⟵ modo mestre</button>');
+    volta.onmouseenter=()=>volta.style.opacity='1';
+    volta.onmouseleave=()=>volta.style.opacity='.25';
+    volta.onclick=()=>setModo('mestre');
+    w.appendChild(volta);
+  }
+  const m=el('<div class="pmain"></div>');
+  if(S.tela.modo==='mapa' && S.tela.mapa){
+    const d=el('<div class="pmap" style="width:100%;display:flex;justify-content:center"></div>');
+    d.appendChild(mapaDOM(S.tela.mapa,true));
+    m.appendChild(d);
+  } else if(S.tela.modo==='texto'){
+    const p=el('<div class="pparch"></div>');
+    if(S.tela.titulo) p.appendChild(el(`<h2 class="disp">${esc(S.tela.titulo)}</h2>`));
+    p.appendChild(el(`<div>${S.tela.texto.replace(/</g,'&lt;').replace(/\n/g,'<br>')}</div>`));
+    m.appendChild(p);
+  } else {
+    m.appendChild(el('<div class="ptitle">Maldição de Strahd</div>'));
+  }
+  w.appendChild(m);
+
+  const bar=el('<div class="pbar"></div>');
+  const K=S.combate;
+  if(K.ativo && K.lista.length){
+    const ini=el(`<div class="pini"><span class="small" style="color:var(--faint);letter-spacing:.14em;text-transform:uppercase;font-family:var(--disp)">Rodada ${K.rodada}</span></div>`);
+    K.lista.forEach((c,i)=>{
+      ini.appendChild(el(`<span class="c ${i===K.vez?'on':''} ${c.pv<=0?'ko':''}">${esc(c.nome)}${c.cond?' · '+esc(c.cond):''}</span>`));
+    });
+    bar.appendChild(ini);
+  }
+  bar.appendChild(el('<div style="flex:1"></div>'));
+  S.dados.slice(0,3).forEach(d=>{
+    bar.appendChild(el(`<span class="proll">${esc(d.label||'')} <b>${d.tot}</b> <span style="color:var(--faint)">${esc(d.txt)}</span></span>`));
+  });
+  w.appendChild(bar);
+  return w;
+}
+
+/* ===================== DADOS ===================== */
+function barraDados(){
+  const wrap=el('<div class="dicebar"></div>');
+  if(dicesOpen){
+    const p=el('<div class="dicepanel"></div>');
+    const g=el('<div class="dicebtns"></div>');
+    [4,6,8,10,12,20,100].forEach(f=>{
+      const b=el(`<button class="btn sm">d${f}</button>`);
+      b.onclick=()=>logDado(D.label, rolar(D.qtd,f,D.mod,D.modo));
+      g.appendChild(b);
+    });
+    p.appendChild(g);
+    const ctrl=el(`<div class="row" style="margin-bottom:6px">
+      <input id="dq" class="sm" type="number" value="${D.qtd}" title="quantidade">
+      <span class="small mutetxt">dados, mod</span>
+      <input id="dm" class="sm" type="number" value="${D.mod}" title="modificador">
+      <select id="dv"><option value="normal">normal</option><option value="vantagem">vantagem</option><option value="desvantagem">desvant.</option></select>
+    </div>`);
+    ctrl.querySelector('#dq').oninput=e=>D.qtd=Math.max(1,+e.target.value||1);
+    ctrl.querySelector('#dm').oninput=e=>D.mod=+e.target.value||0;
+    const sel=ctrl.querySelector('#dv'); sel.value=D.modo; sel.onchange=e=>D.modo=e.target.value;
+    p.appendChild(ctrl);
+    const lab=el(`<input id="dl" placeholder="Quem rola / para quê" value="${esc(D.label)}" style="width:100%">`);
+    lab.oninput=e=>D.label=e.target.value;
+    p.appendChild(lab);
+    const log=el('<div class="dlog"></div>');
+    if(!S.dados.length) log.appendChild(el('<div class="empty" style="padding:4px 0">Sem rolagens ainda.</div>'));
+    S.dados.forEach(d=>log.appendChild(el(`<div><span>${esc(d.label||'')} <span class="mutetxt small">${esc(d.txt)}</span></span><b>${d.tot}</b></div>`)));
+    p.appendChild(log);
+    const cl=el('<button class="btn xs ghost" style="margin-top:8px">limpar histórico</button>');
+    cl.onclick=()=>{S.dados=[];mudou();}; p.appendChild(cl);
+    wrap.appendChild(p);
+  }
+  const b=el(`<button class="btn blood">${dicesOpen?'Fechar dados':'🎲 Dados'}</button>`);
+  b.onclick=()=>{dicesOpen=!dicesOpen;render();};
+  wrap.appendChild(b);
+  return wrap;
+}
+
+/* ===================== boot ===================== */
+window.addEventListener('pointerup',()=>{
+  if(arrastando){ arrastando=false; salvar(); }
+  if(tokenArrasto){ tokenArrasto=null; salvar(); }
+});
+window.addEventListener('pointercancel',()=>{ arrastando=false; tokenArrasto=null; });
+
+carregar();
+if(JOGADORES && CH){
+  try{ CH.postMessage({t:'pedido'}); }catch(e){}
+  setTimeout(()=>{ if(JOGADORES && !recebeuEstado){ semContato=true; render(); } }, 2500);
+}
+window.addEventListener('storage', e=>{ if(e.key===KEY && e.newValue){ try{ S=JSON.parse(e.newValue); render(); }catch(err){} } });
+render();
+</script>
+</body>
+</html>
