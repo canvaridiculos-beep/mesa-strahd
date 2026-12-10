@@ -151,6 +151,13 @@ ul.clean li{margin:0 0 6px}
 .fog i.rv{background:transparent}
 .fog.lines i{box-shadow:inset 0 0 0 .5px #ffffff14}
 .tokens{position:absolute;inset:0;pointer-events:none}
+.tok.comimg{background-size:cover;background-position:center;color:transparent}
+.tok .nome{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;
+  font-size:11px;color:#f0e4d2;text-shadow:0 1px 3px #000,0 0 4px #000;white-space:nowrap;font-family:var(--sans)}
+.tokpal{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tokpal button{width:56px;height:56px;border-radius:50%;border:2px solid var(--line2);background-size:cover;
+  background-position:center;padding:0;background-color:#241d1e;font-size:10px;color:var(--mute);overflow:hidden}
+.tokpal button:hover{border-color:var(--gold)}
 .tok{pointer-events:auto;
   position:absolute;transform:translate(-50%,-50%);border-radius:50%;
   display:flex;align-items:center;justify-content:center;
@@ -222,6 +229,7 @@ textarea{width:100%;min-height:150px;resize:vertical}
 </head>
 <body>
 <div id="app"></div>
+<script src="tokens.js"></script>
 <script src="dados.js"></script>
 <script>
 /* ===================== estado ===================== */
@@ -276,6 +284,15 @@ if(CH){
 }
 
 /* ===================== utilidades ===================== */
+function slug(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+function tokenPara(nome){
+  const a=slug(nome); if(!a || typeof TOKENS==='undefined' || !TOKENS.length) return '';
+  let m=TOKENS.find(f=>slug(f.replace(/\.[a-z0-9]+$/i,''))===a);
+  if(!m) m=TOKENS.find(f=>{const b=slug(f.replace(/\.[a-z0-9]+$/i,'')); return a.startsWith(b)||b.startsWith(a);});
+  if(!m) m=TOKENS.find(f=>{const b=slug(f.replace(/\.[a-z0-9]+$/i,'')); return b.length>=4 && a.includes(b);});
+  return m||'';
+}
 const el = (h)=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstChild;};
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid = ()=>Math.random().toString(36).slice(2,9);
@@ -499,6 +516,12 @@ function viewAventura(){
       const add=el('<button class="btn xs">+ combate</button>');
       add.onclick=()=>{ for(let i=0;i<cr.q;i++) addCombatente({nome:b.nome+(cr.q>1?' '+(i+1):''),pv:b.pv,pvmax:b.pv,ca:b.ca,tipo:'monstro'}); S.aba='combate'; mudou(); };
       row.appendChild(add);
+      const amap=el('<button class="btn xs">+ mapa</button>');
+      amap.title='Põe esta criatura no mapa aberto';
+      amap.onclick=()=>{ const alvo=a.mapa||S.mapa;
+        for(let i=0;i<cr.q;i++) addToken(alvo,{nome:b.nome+(cr.q>1?' '+(i+1):''),cor:'#c05050',x:40+i*6,y:50});
+        S.aba='mapas'; S.mapa=alvo; mudou(); };
+      row.appendChild(amap);
       d.appendChild(row);
     });
     box.appendChild(d);
@@ -562,7 +585,10 @@ function viewPdms(){
 /* ===================== MAPAS ===================== */
 function addToken(mid,o={}){
   if(!S.tokens[mid]) S.tokens[mid]=[];
-  S.tokens[mid].push(Object.assign({id:uid(),nome:'PJ',cor:'#b8c7d9',x:50,y:50,tam:1,oculto:false},o));
+  const base={id:uid(),nome:'PJ',cor:'#b8c7d9',x:50,y:50,tam:1,oculto:false,img:''};
+  const t=Object.assign(base,o);
+  if(!t.img) t.img=tokenPara(t.nome);
+  S.tokens[mid].push(t);
 }
 function viewMapas(){
   const mid=S.mapa, m=MAPAS[mid]; const f=fogDe(mid);
@@ -595,7 +621,7 @@ function viewMapas(){
   sz.onchange=()=>salvar();
   tools.appendChild(sz);
 
-  const bt=el('<button class="btn sm">+ Token</button>');
+  const bt=el('<button class="btn sm">+ Token simples</button>');
   bt.onclick=()=>{addToken(mid,{nome:'PJ'});mudou();}; tools.appendChild(bt);
 
   const bs=el('<button class="btn blood sm">▸ Mostrar aos jogadores</button>');
@@ -606,6 +632,22 @@ function viewMapas(){
   scroll.appendChild(mapaDOM(mid,false));
   box.appendChild(scroll);
   box.appendChild(el(`<div class="legend">Clique e arraste sobre o mapa para ${pincel}. Arraste os tokens para movê-los; clique num token para renomear, trocar a cor ou remover.</div>`));
+
+  const pal=el('<div class="card" style="margin-top:16px"><h3>Pôr um token no mapa</h3></div>');
+  if(!TOKENS.length){
+    pal.appendChild(el('<p class="small mutetxt">Nenhuma imagem de token ainda. Me mande um zip com as imagens que eu coloco aqui — daí é só clicar numa delas para soltar no mapa.</p>'));
+  } else {
+    pal.appendChild(el('<p class="small mutetxt">Clique numa imagem para soltá-la no mapa; depois arraste para posicionar.</p>'));
+    const g=el('<div class="tokpal"></div>');
+    TOKENS.forEach(f=>{
+      const nome=f.replace(/\.[a-z0-9]+$/i,'').replace(/[-_]+/g,' ');
+      const b=el(`<button title="${esc(nome)}" style="background-image:url('tokens/${encodeURIComponent(f)}')"></button>`);
+      b.onclick=()=>{addToken(mid,{nome:nome,img:f});mudou();};
+      g.appendChild(b);
+    });
+    pal.appendChild(g);
+  }
+  box.appendChild(pal);
 
   const tl=S.tokens[mid]||[];
   if(tl.length){
@@ -618,6 +660,12 @@ function viewMapas(){
       nm.onchange=e=>{t.nome=e.target.value;mudou();};
       const tam=el(`<select><option value="1">Médio</option><option value="2">Grande</option><option value="0.7">Pequeno</option></select>`);
       tam.value=String(t.tam); tam.onchange=e=>{t.tam=+e.target.value;mudou();};
+      if(TOKENS.length){
+        const sel=el('<select style="width:150px"><option value="">— sem imagem —</option></select>');
+        TOKENS.forEach(f=>sel.appendChild(el(`<option value="${esc(f)}">${esc(f.replace(/\.[a-z0-9]+$/i,''))}</option>`)));
+        sel.value=t.img||''; sel.onchange=e=>{t.img=e.target.value;mudou();};
+        r.appendChild(sel);
+      }
       const oc=el(`<button class="btn xs ${t.oculto?'on':''}">${t.oculto?'oculto':'visível'}</button>`);
       oc.onclick=()=>{t.oculto=!t.oculto;mudou();};
       const dl=el('<button class="del">✕</button>');
@@ -663,8 +711,11 @@ function mapaDOM(mid, modoJogador){
     const visivelAosJogadores = !t.oculto && !!f.rev[cel];
     if(modoJogador && !visivelAosJogadores) return;
     const size=`calc(${100/f.cols}% * ${t.tam})`;
-    const e1=el(`<div class="tok ${(!modoJogador&&!visivelAosJogadores)?'ghost':''}"
-      style="left:${t.x}%;top:${t.y}%;width:${size};aspect-ratio:1;background:${t.cor}">${esc(t.nome).slice(0,6)}</div>`);
+    const fundo = t.img ? `background-image:url('tokens/${encodeURIComponent(t.img)}');background-color:#0000`
+                        : `background:${t.cor}`;
+    const e1=el(`<div class="tok ${t.img?'comimg':''} ${(!modoJogador&&!visivelAosJogadores)?'ghost':''}"
+      style="left:${t.x}%;top:${t.y}%;width:${size};aspect-ratio:1;${fundo}">${t.img?'':esc(t.nome).slice(0,6)}</div>`);
+    if(t.img && t.nome) e1.appendChild(el(`<span class="nome">${esc(t.nome)}</span>`));
     if(!modoJogador){
       e1.addEventListener('pointerdown',ev=>{
         ev.stopPropagation(); tokenArrasto=t; e1.setPointerCapture(ev.pointerId); e1.style.cursor='grabbing';
@@ -736,6 +787,11 @@ function viewCombate(){
     const ti=el('<td></td>'); const ii=el(`<input class="sm" type="number" value="${c.ini}">`);
     ii.onchange=e=>{c.ini=+e.target.value;K.lista.sort((a,b)=>b.ini-a.ini);mudou();}; ti.appendChild(ii); tr.appendChild(ti);
     const tn=el(`<td><b style="font-family:var(--disp)">${esc(c.nome)}</b> <span class="tag ${c.tipo==='pj'?'grn':c.tipo==='npc'?'gold':'red'}" style="font-size:11px">${c.tipo}</span></td>`);
+    const bm=el('<button class="btn xs" style="margin-left:6px">→ mapa</button>');
+    bm.title='Põe este combatente no mapa aberto, com a imagem de token que combinar com o nome';
+    bm.onclick=()=>{ addToken(S.mapa,{nome:c.nome, cor:c.tipo==='pj'?'#7ea9d8':'#c05050'});
+      S.aba='mapas'; mudou(); };
+    tn.appendChild(bm);
     tr.appendChild(tn);
     const tp=el('<td></td>');
     const r=el('<div class="row" style="gap:4px"></div>');
